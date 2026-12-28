@@ -62,6 +62,7 @@
   <img src="icon-512.png" alt="読書通帳">
   <h1>読書通帳</h1>
   <div class="sub">READING PASSBOOK</div>
+  <div style="margin-top:10px"><button id="soundBtn" type="button" style="border:1px solid rgba(201,168,76,.65);background:rgba(255,255,255,.08);color:#f5e7bd;border-radius:999px;padding:6px 16px;font-size:14px;cursor:pointer">🔊 効果音 ON</button></div>
   <div class="counts">
     <div class="count"><div class="who">🔵 兄</div><div><span class="num" id="brotherRead">0</span> 冊 読んだ</div><div class="small">書いた <span id="brotherWrote">0</span> 冊</div></div>
     <div class="count"><div class="who">🔴 妹</div><div><span class="num" id="sisterRead">0</span> 冊 読んだ</div><div class="small">書いた <span id="sisterWrote">0</span> 冊</div></div>
@@ -101,7 +102,7 @@
     </div>
   </section>
 </main>
-<footer>表示バージョン1</footer>
+<footer>表示バージョン2</footer>
 <div id="toast"></div>
 
 <script>
@@ -240,6 +241,60 @@ function counts(){
     if(r.sisterRead)sr++; if(r.sisterWrote)sw++; }
   return {br,bw,sr,sw};
 }
+/* ---------- 効果音（音声ファイルなし、その場で合成） ---------- */
+let soundOn = true;
+try{ soundOn = localStorage.getItem(KEY+"-sound") !== "off"; }catch(e){}
+let audioCtx = null;
+function ac(){
+  if(!audioCtx){ try{ audioCtx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
+  if(audioCtx && audioCtx.state==="suspended") audioCtx.resume();
+  return audioCtx;
+}
+function tone(freq, t0, dur, type, vol, slideTo){
+  const ctx=ac(); if(!ctx) return;
+  const o=ctx.createOscillator(), g=ctx.createGain();
+  o.type=type||"sine"; o.frequency.setValueAtTime(freq, ctx.currentTime+t0);
+  if(slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, ctx.currentTime+t0+dur);
+  g.gain.setValueAtTime(0.0001, ctx.currentTime+t0);
+  g.gain.exponentialRampToValueAtTime(vol||0.18, ctx.currentTime+t0+0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime+t0+dur);
+  o.connect(g).connect(ctx.destination);
+  o.start(ctx.currentTime+t0); o.stop(ctx.currentTime+t0+dur+0.05);
+}
+function playStamp(sister){
+  if(!soundOn) return;
+  // ポンッというスタンプの音＋キラッとひとつ
+  tone(sister?260:190, 0, 0.16, "sine", 0.30, sister?110:80);
+  tone(sister?1320:1046, 0.05, 0.22, "triangle", 0.12);
+  tone(sister?1760:1568, 0.12, 0.26, "triangle", 0.10);
+}
+function playWrote(){
+  if(!soundOn) return;
+  // サラサラ書けた感じの、軽やかな2音
+  tone(880, 0, 0.14, "triangle", 0.14);
+  tone(1175, 0.09, 0.20, "triangle", 0.14);
+  tone(1568, 0.18, 0.24, "sine", 0.10);
+}
+function playFanfare(){
+  if(!soundOn) return;
+  [523,659,784,1046].forEach((f,i)=>tone(f, i*0.11, 0.32, "triangle", 0.16));
+  tone(1318, 0.46, 0.45, "sine", 0.12);
+}
+function playOff(){
+  if(!soundOn) return;
+  tone(392, 0, 0.14, "sine", 0.08, 294);
+}
+function updateSoundBtn(){
+  document.getElementById("soundBtn").textContent = soundOn ? "🔊 効果音 ON" : "🔇 効果音 OFF";
+}
+document.getElementById("soundBtn").onclick=()=>{
+  soundOn=!soundOn;
+  try{ localStorage.setItem(KEY+"-sound", soundOn?"on":"off"); }catch(e){}
+  updateSoundBtn();
+  if(soundOn) playWrote();
+};
+updateSoundBtn();
+
 function toast(msg){
   const el=document.getElementById("toast");
   el.textContent=msg; el.classList.add("show");
@@ -287,10 +342,13 @@ function render(){
     save(); render();
     if(state.records[t][k]){
       const r=state.records[t], c2=counts();
-      if(k.endsWith("Read") && r.brotherRead && r.sisterRead) toast("🎉 兄妹そろって読了！「"+t+"」");
-      else if(k==="brotherRead" && c2.br%10===0) toast("🎉 兄、"+c2.br+"冊読んだよ！");
-      else if(k==="sisterRead" && c2.sr%10===0) toast("🎉 妹、"+c2.sr+"冊読んだよ！");
-      else if(k.endsWith("Wrote")) toast("✏️ 感想文、書けたね！");
+      if(k.endsWith("Read") && r.brotherRead && r.sisterRead){ playFanfare(); toast("🎉 兄妹そろって読了！「"+t+"」"); }
+      else if(k==="brotherRead" && c2.br%10===0){ playFanfare(); toast("🎉 兄、"+c2.br+"冊読んだよ！"); }
+      else if(k==="sisterRead" && c2.sr%10===0){ playFanfare(); toast("🎉 妹、"+c2.sr+"冊読んだよ！"); }
+      else if(k.endsWith("Wrote")){ playWrote(); toast("✏️ 感想文、書けたね！"); }
+      else playStamp(k.startsWith("sister"));
+    } else {
+      playOff();
     }
   });
   list.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{
