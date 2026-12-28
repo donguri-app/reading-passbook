@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>読書通帳</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="読書通帳">
+<meta name="theme-color" content="#0d3b2e">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif;background:#f3ecd9;color:#26332b}
+  header{background:linear-gradient(160deg,#0d3b2e,#14503c);color:#f5e7bd;text-align:center;padding:22px 16px 18px;border-bottom:4px double #c9a84c}
+  header img{width:92px;height:92px;border-radius:18px;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+  h1{margin:10px 0 2px;font-size:34px;letter-spacing:.35em;text-indent:.35em;font-family:"Hiragino Mincho ProN","Yu Mincho",serif}
+  .sub{font-size:12px;letter-spacing:.35em;text-indent:.35em;color:#d9c586}
+  .counts{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+  .count{background:rgba(255,255,255,.08);border:1px solid rgba(201,168,76,.65);border-radius:14px;padding:10px 20px;min-width:150px}
+  .count .who{font-size:15px;font-weight:700}
+  .count .num{font-size:26px;font-weight:800;color:#fff}
+  .count .small{font-size:13px;color:#e8d9a8}
+  main{max-width:1080px;margin:0 auto;padding:16px 14px 48px}
+  .tools{position:sticky;top:0;background:#f3ecd9;padding:10px 0;z-index:5}
+  .search{display:flex;gap:8px}
+  .search input{flex:1;font-size:18px;padding:12px 14px;border:2px solid #14503c;border-radius:999px;background:#fffdf4;outline:none}
+  .search button{border:none;background:#14503c;color:#fff;border-radius:999px;padding:0 18px;font-size:16px;cursor:pointer}
+  .filters{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .filters button{border:2px solid #14503c;background:#fffdf4;color:#14503c;border-radius:999px;padding:7px 16px;font-size:15px;cursor:pointer}
+  .filters button.on{background:#14503c;color:#f5e7bd;font-weight:700}
+  h2{font-family:"Hiragino Mincho ProN","Yu Mincho",serif;color:#0d3b2e;border-bottom:2px solid #c9a84c;padding-bottom:6px;margin:28px 0 14px;font-size:24px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+  .card{background:#fffdf4;border:1px solid #ddd0a8;border-radius:16px;padding:14px;box-shadow:0 2px 6px rgba(90,70,20,.08)}
+  .title{font-size:19px;font-weight:700;min-height:52px;line-height:1.35}
+  .cat{font-size:11px;color:#8a7a45;margin-bottom:4px}
+  .row{display:flex;gap:10px;margin-top:8px}
+  .person{flex:1;text-align:center}
+  .stamp{width:74px;height:74px;border-radius:50%;border:3px dashed #b9b2a0;background:#fff;color:#9a9584;font-size:14px;font-weight:700;cursor:pointer;line-height:1.25}
+  .stamp.brother.on{border:3px solid #2b6cb0;background:#2b6cb0;color:#fff;transform:rotate(-6deg)}
+  .stamp.sister.on{border:3px solid #c5305a;background:#c5305a;color:#fff;transform:rotate(6deg)}
+  .wrote{margin-top:8px;border:1.5px solid #b9b2a0;background:#fff;color:#8a8574;border-radius:999px;padding:5px 12px;font-size:13px;cursor:pointer}
+  .wrote.on{border-color:#b7791f;background:#fef3c7;color:#975a16;font-weight:700}
+  .del{float:right;border:none;background:none;color:#c0b48a;font-size:16px;cursor:pointer}
+  .none{text-align:center;color:#8a7a45;padding:28px 0;font-size:16px}
+  .panel{background:#fffdf4;border:1px solid #ddd0a8;border-radius:16px;padding:16px;margin-top:30px}
+  .panel h3{margin:0 0 10px;color:#0d3b2e}
+  .panel input[type=text],.panel select{font-size:16px;padding:10px;border:1.5px solid #b9b2a0;border-radius:10px;background:#fff}
+  .panel .btn{border:none;background:#14503c;color:#f5e7bd;border-radius:999px;padding:10px 20px;font-size:15px;font-weight:700;cursor:pointer}
+  .panel .btn.sub2{background:#e8dfc4;color:#14503c}
+  .note{font-size:13px;color:#7a6f4d;line-height:1.6}
+  #toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(80px);background:#0d3b2e;color:#f5e7bd;padding:14px 26px;border-radius:999px;font-size:17px;font-weight:700;transition:transform .35s;z-index:20;box-shadow:0 6px 20px rgba(0,0,0,.3);text-align:center;max-width:92vw}
+  #toast.show{transform:translateX(-50%) translateY(0)}
+  footer{text-align:center;color:#8a7a45;font-size:12px;padding:0 16px 30px}
+  @media(max-width:560px){.grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}.title{font-size:17px;min-height:46px}.stamp{width:64px;height:64px}}
+</style>
+</head>
+<body>
+<header>
+  <img src="icon-512.png" alt="読書通帳">
+  <h1>読書通帳</h1>
+  <div class="sub">READING PASSBOOK</div>
+  <div class="counts">
+    <div class="count"><div class="who">🔵 兄</div><div><span class="num" id="brotherRead">0</span> 冊 読んだ</div><div class="small">書いた <span id="brotherWrote">0</span> 冊</div></div>
+    <div class="count"><div class="who">🔴 妹</div><div><span class="num" id="sisterRead">0</span> 冊 読んだ</div><div class="small">書いた <span id="sisterWrote">0</span> 冊</div></div>
+  </div>
+</header>
+<main>
+  <div class="tools">
+    <div class="search">
+      <input id="q" type="search" placeholder="🔍 タイトルをさがす（うろ覚えでもOK）" autocomplete="off">
+      <button id="clearQ" type="button">消す</button>
+    </div>
+    <div class="filters" id="filters">
+      <button data-f="all" class="on">全部</button>
+      <button data-f="brother">兄がまだ</button>
+      <button data-f="sister">妹がまだ</button>
+      <button data-f="neither">どちらもまだ</button>
+    </div>
+  </div>
+  <div id="list"></div>
+
+  <section class="panel">
+    <h3>📚 タイトルを追加する</h3>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <select id="newCat"><option value="jp">日本の童話・昔話</option><option value="world">海外の童話</option></select>
+      <input id="newTitle" type="text" placeholder="タイトル" style="flex:1;min-width:160px">
+      <button class="btn" id="addTitle" type="button">追加</button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h3>💾 記録の控え（バックアップ）</h3>
+    <p class="note">記録はこの端末の中だけに保存されます。ときどき「控えを書き出す」でJSONファイルを保存しておくと、端末を買い替えたときや記録が見えなくなったときに「控えを読み込む」で戻せます。<br>
+    最後に保存した日時：<span id="savedAt">―</span></p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn" id="exportBtn" type="button">控えを書き出す</button>
+      <label class="btn sub2" style="display:inline-block">控えを読み込む<input id="importFile" type="file" accept=".json,application/json" hidden></label>
+    </div>
+  </section>
+</main>
+<footer>表示バージョン1</footer>
+<div id="toast"></div>
+
+<script>
+"use strict";
+const BASE = [
+ // [分類, タイトル, よみ]
+ ["jp","桃太郎","ももたろう"],["jp","浦島太郎","うらしまたろう"],["jp","かぐや姫","かぐやひめ たけとりものがたり"],
+ ["jp","一寸法師","いっすんぼうし"],["jp","金太郎","きんたろう"],["jp","さるかに合戦","さるかにがっせん"],
+ ["jp","花咲かじいさん","はなさかじいさん"],["jp","かさじぞう","かさじぞう"],["jp","つるの恩返し","つるのおんがえし"],
+ ["jp","したきりすずめ","したきりすずめ"],["jp","こぶとりじいさん","こぶとりじいさん"],["jp","おむすびころりん","おむすびころりん"],
+ ["jp","わらしべ長者","わらしべちょうじゃ"],["jp","ぶんぶく茶釜","ぶんぶくちゃがま"],["jp","ねずみの嫁入り","ねずみのよめいり"],
+ ["jp","十二支のはじまり","じゅうにしのはじまり"],["jp","三枚のお札","さんまいのおふだ"],["jp","雪女","ゆきおんな"],
+ ["jp","耳なし芳一","みみなしほういち"],["jp","ごんぎつね","ごんぎつね"],["jp","手袋を買いに","てぶくろをかいに"],
+ ["jp","泣いた赤おに","ないたあかおに"],["jp","注文の多い料理店","ちゅうもんのおおいりょうりてん"],
+ ["jp","セロ弾きのゴーシュ","せろひきのごーしゅ"],["jp","銀河鉄道の夜","ぎんがてつどうのよる"],
+ ["jp","風の又三郎","かぜのまたさぶろう"],["jp","赤いろうそくと人魚","あかいろうそく と にんぎょ"],
+ ["jp","くもの糸","くものいと"],["jp","杜子春","とししゅん"],
+ ["world","赤ずきん","あかずきん"],["world","シンデレラ","しんでれら"],["world","白雪姫","しらゆきひめ ゆきひめ"],
+ ["world","眠れる森の美女","ねむれるもりのびじょ"],["world","ヘンゼルとグレーテル","へんぜるとぐれーてる"],
+ ["world","ブレーメンの音楽隊","ぶれーめんのおんがくたい"],["world","狼と七匹の子ヤギ","おおかみとななひきのこやぎ"],
+ ["world","ラプンツェル","らぷんつぇる"],["world","蛙の王様","かえるのおうさま"],["world","金のがちょう","きんのがちょう"],
+ ["world","小人の靴屋","こびとのくつや"],["world","ハーメルンの笛吹き男","はーめるんのふえふきおとこ"],
+ ["world","長靴をはいた猫","ながぐつをはいたねこ"],["world","親指小僧","おやゆびこぞう"],["world","人魚姫","にんぎょひめ"],
+ ["world","みにくいアヒルの子","みにくいあひるのこ"],["world","雪の女王","ゆきのじょおう"],["world","おやゆび姫","おやゆびひめ"],
+ ["world","はだかの王様","はだかのおうさま"],["world","マッチ売りの少女","まっちうりのしょうじょ"],
+ ["world","すずの兵隊","すずのへいたい"],["world","ナイチンゲール","ないちんげーる"],["world","幸福な王子","こうふく な おうじ"],
+ ["world","わがままな大男","わがままなおおおとこ"],["world","ピノッキオ","ぴのっきお"],["world","ピーター・パン","ぴーたーぱん"],
+ ["world","不思議の国のアリス","ふしぎのくにのありす"],["world","オズの魔法使い","おずのまほうつかい"],
+ ["world","三匹のこぶた","さんびきのこぶた"],["world","ジャックと豆の木","じゃっくとまめのき"],
+ ["world","三びきのくま","さんびきのくま"],["world","ありときりぎりす","ありときりぎりす"],
+ ["world","うさぎとかめ","うさぎとかめ"],["world","北風と太陽","きたかぜとたいよう"],
+ ["world","ライオンとねずみ","らいおんとねずみ"],["world","狼少年","おおかみしょうねん"],
+ ["world","金の斧・銀の斧","きんのおの ぎんのおの"],["world","アラジンと魔法のランプ","あらじんとまほうのらんぷ"],
+ ["world","アリババと四十人の盗賊","ありばばとよんじゅうにんのとうぞく"],["world","シンドバッドの冒険","しんどばっどのぼうけん"]
+];
+const KEY = "reading-passbook-v1";
+let state = { records:{}, custom:[], updatedAt:0 };
+let filter = "all";
+
+/* ---------- 保存：localStorage と IndexedDB の二重保存 ---------- */
+function save(){
+  state.updatedAt = Date.now();
+  const text = JSON.stringify(state);
+  try{ localStorage.setItem(KEY, text); }catch(e){}
+  idbSet(text);
+  showSavedAt();
+}
+function showSavedAt(){
+  const el=document.getElementById("savedAt");
+  el.textContent = state.updatedAt ? new Date(state.updatedAt).toLocaleString("ja-JP") : "―";
+}
+function idbOpen(){
+  return new Promise((res,rej)=>{
+    const r=indexedDB.open("reading-passbook-db",1);
+    r.onupgradeneeded=()=>r.result.createObjectStore("kv");
+    r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error);
+  });
+}
+async function idbSet(text){
+  try{ const db=await idbOpen();
+    db.transaction("kv","readwrite").objectStore("kv").put(text,"state");
+  }catch(e){}
+}
+async function idbGet(){
+  try{ const db=await idbOpen();
+    return await new Promise(res=>{
+      const q=db.transaction("kv").objectStore("kv").get("state");
+      q.onsuccess=()=>res(q.result||null); q.onerror=()=>res(null);
+    });
+  }catch(e){ return null; }
+}
+async function load(){
+  let local=null;
+  try{ local=localStorage.getItem(KEY); }catch(e){}
+  const idb=await idbGet();
+  const parse=t=>{ try{return t?JSON.parse(t):null}catch(e){return null} };
+  const a=parse(local), b=parse(idb);
+  // 新しい方を採用。片方が消えていても、もう片方から復活させる
+  const pick = (!a)?b:(!b)?a:((a.updatedAt||0)>=(b.updatedAt||0)?a:b);
+  if(pick && pick.records){ state={records:pick.records||{},custom:pick.custom||[],updatedAt:pick.updatedAt||0}; }
+  // 二重保存をそろえ直す
+  const text=JSON.stringify(state);
+  try{ localStorage.setItem(KEY,text); }catch(e){}
+  idbSet(text);
+  if(navigator.storage && navigator.storage.persist){ navigator.storage.persist().catch(()=>{}); }
+  showSavedAt(); render();
+}
+
+/* ---------- 検索（表記ゆらぎ・うろ覚え対応） ---------- */
+function norm(s){
+  return (s||"").toLowerCase()
+    .replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60)) // カタカナ→ひらがな
+    .replace(/[ぁぃぅぇぉっゃゅょゎ]/g,c=>"あいうえおつやゆよわ"["ぁぃぅぇぉっゃゅょゎ".indexOf(c)])
+    .replace(/[ー〜～\s・･、。,.!！?？「」『』()（）]/g,"");
+}
+function isSubseq(q,t){ let i=0; for(const c of t){ if(c===q[i]) i++; if(i===q.length) return true; } return q.length===0; }
+function editDist(a,b){
+  const d=Array.from({length:a.length+1},(_,i)=>[i,...Array(b.length).fill(0)]);
+  for(let j=0;j<=b.length;j++) d[0][j]=j;
+  for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)
+    d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+  return d[a.length][b.length];
+}
+function matchScore(query,title,yomi){
+  const q=norm(query); if(!q) return 1;
+  const targets=[norm(title),...String(yomi||"").split(/\s+/).map(norm)];
+  let best=0;
+  for(const t of targets){
+    if(!t) continue;
+    if(t===q) best=Math.max(best,100);
+    else if(t.startsWith(q)) best=Math.max(best,90);
+    else if(t.includes(q)) best=Math.max(best,80);
+    else if(isSubseq(q,t)) best=Math.max(best,60);
+    else if(q.length>=3){
+      // 1文字違い・抜けでも候補に
+      for(let i=0;i+Math.min(q.length,t.length)<=t.length;i++){
+        const part=t.slice(i,i+q.length);
+        if(editDist(q,part)<=1){ best=Math.max(best,50); break; }
+      }
+      if(editDist(q,t)<=1) best=Math.max(best,50);
+    }
+  }
+  return best;
+}
+
+/* ---------- 表示 ---------- */
+function allTitles(){
+  return BASE.map(([cat,title,yomi])=>({cat,title,yomi,custom:false}))
+    .concat(state.custom.map(c=>({cat:c.cat,title:c.title,yomi:c.yomi||"",custom:true})));
+}
+function rec(title){ return state.records[title]||{}; }
+function counts(){
+  let br=0,bw=0,sr=0,sw=0;
+  for(const t of allTitles()){ const r=rec(t.title);
+    if(r.brotherRead)br++; if(r.brotherWrote)bw++;
+    if(r.sisterRead)sr++; if(r.sisterWrote)sw++; }
+  return {br,bw,sr,sw};
+}
+function toast(msg){
+  const el=document.getElementById("toast");
+  el.textContent=msg; el.classList.add("show");
+  clearTimeout(toast._t); toast._t=setTimeout(()=>el.classList.remove("show"),2600);
+}
+function esc(s){return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function render(){
+  const c=counts();
+  brotherRead.textContent=c.br; brotherWrote.textContent=c.bw;
+  sisterRead.textContent=c.sr; sisterWrote.textContent=c.sw;
+  const q=document.getElementById("q").value.trim();
+  let items=allTitles().map(t=>({...t,score:matchScore(q,t.title,t.yomi)}))
+    .filter(t=>t.score>0)
+    .filter(t=>{ const r=rec(t.title);
+      if(filter==="brother") return !r.brotherRead;
+      if(filter==="sister") return !r.sisterRead;
+      if(filter==="neither") return !r.brotherRead && !r.sisterRead;
+      return true; });
+  if(q) items.sort((a,b)=>b.score-a.score);
+  const list=document.getElementById("list");
+  if(!items.length){ list.innerHTML='<div class="none">見つからなかったよ。検索の言葉を変えてみてね。</div>'; return; }
+  const groups = q ? [["検索結果",items]]
+    : [["日本の童話・昔話",items.filter(t=>t.cat==="jp")],["海外の童話",items.filter(t=>t.cat==="world")]];
+  list.innerHTML=groups.filter(g=>g[1].length).map(([name,arr])=>
+    `<h2>${name}</h2><div class="grid">`+arr.map(t=>{ const r=rec(t.title); return `
+    <div class="card">
+      ${t.custom?`<button class="del" data-del="${esc(t.title)}" title="このタイトルを消す">✕</button>`:""}
+      ${q?`<div class="cat">${t.cat==="jp"?"日本の童話・昔話":"海外の童話"}</div>`:""}
+      <div class="title">${esc(t.title)}</div>
+      <div class="row">
+        <div class="person">
+          <button class="stamp brother ${r.brotherRead?"on":""}" data-t="${esc(t.title)}" data-k="brotherRead">${r.brotherRead?"✓<br>兄 読んだ":"兄<br>読んだ"}</button><br>
+          <button class="wrote ${r.brotherWrote?"on":""}" data-t="${esc(t.title)}" data-k="brotherWrote">${r.brotherWrote?"✓ 書いた":"書いた"}</button>
+        </div>
+        <div class="person">
+          <button class="stamp sister ${r.sisterRead?"on":""}" data-t="${esc(t.title)}" data-k="sisterRead">${r.sisterRead?"✓<br>妹 読んだ":"妹<br>読んだ"}</button><br>
+          <button class="wrote ${r.sisterWrote?"on":""}" data-t="${esc(t.title)}" data-k="sisterWrote">${r.sisterWrote?"✓ 書いた":"書いた"}</button>
+        </div>
+      </div>
+    </div>`}).join("")+"</div>").join("");
+  list.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{
+    const t=b.dataset.t,k=b.dataset.k;
+    state.records[t]=state.records[t]||{};
+    state.records[t][k]=!state.records[t][k];
+    save(); render();
+    if(state.records[t][k]){
+      const r=state.records[t], c2=counts();
+      if(k.endsWith("Read") && r.brotherRead && r.sisterRead) toast("🎉 兄妹そろって読了！「"+t+"」");
+      else if(k==="brotherRead" && c2.br%10===0) toast("🎉 兄、"+c2.br+"冊読んだよ！");
+      else if(k==="sisterRead" && c2.sr%10===0) toast("🎉 妹、"+c2.sr+"冊読んだよ！");
+      else if(k.endsWith("Wrote")) toast("✏️ 感想文、書けたね！");
+    }
+  });
+  list.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{
+    if(confirm("「"+b.dataset.del+"」を一覧から消しますか？記録も消えます。")){
+      state.custom=state.custom.filter(c=>c.title!==b.dataset.del);
+      delete state.records[b.dataset.del];
+      save(); render();
+    }
+  });
+}
+document.getElementById("q").addEventListener("input",render);
+document.getElementById("clearQ").onclick=()=>{document.getElementById("q").value="";render();};
+document.getElementById("filters").addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b)return;
+  filter=b.dataset.f;
+  document.querySelectorAll("#filters button").forEach(x=>x.classList.toggle("on",x===b));
+  render();
+});
+document.getElementById("addTitle").onclick=()=>{
+  const title=document.getElementById("newTitle").value.trim();
+  if(!title) return;
+  if(allTitles().some(t=>t.title===title)){ toast("そのタイトルはもう入っているよ"); return; }
+  state.custom.push({cat:document.getElementById("newCat").value,title});
+  document.getElementById("newTitle").value="";
+  save(); render(); toast("📚 「"+title+"」を追加したよ");
+};
+
+/* ---------- 控えの書き出し・読み込み ---------- */
+document.getElementById("exportBtn").onclick=()=>{
+  const data={app:"reading-passbook",version:1,exportedAt:new Date().toISOString(),
+    records:state.records,custom:state.custom,updatedAt:state.updatedAt};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="reading-passbook-"+new Date().toISOString().slice(0,10)+".json";
+  a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  toast("💾 控えを書き出したよ");
+};
+document.getElementById("importFile").addEventListener("change",async e=>{
+  const f=e.target.files[0]; if(!f)return;
+  try{
+    const data=JSON.parse(await f.text());
+    let raw=data.records||data.read||data.state?.records||null;
+    if(Array.isArray(raw)){ const o={}; for(const r of raw){ if(r&&r.title) o[r.title]=r; } raw=o; }
+    if(!raw || typeof raw!=="object") throw new Error("format");
+    // 旧版など、少し違う形式の控えでも読めるようにそろえる
+    const records={};
+    for(const [title,v] of Object.entries(raw)){
+      if(!v||typeof v!=="object") continue;
+      const pick=(...keys)=>keys.some(k=>v[k]===true);
+      records[title]={
+        brotherRead: pick("brotherRead","brother_read") || v.brother===true || v.brother?.read===true || v.brother?.read===1,
+        brotherWrote: pick("brotherWrote","brother_wrote","brotherWritten") || v.brother?.wrote===true || v.brother?.written===true,
+        sisterRead: pick("sisterRead","sister_read") || v.sister===true || v.sister?.read===true || v.sister?.read===1,
+        sisterWrote: pick("sisterWrote","sister_wrote","sisterWritten") || v.sister?.wrote===true || v.sister?.written===true
+      };
+    }
+    if(!confirm("控えを読み込むと、今の記録は控えの内容に置き換わります。いいですか？")) return;
+    state.records=records;
+    state.custom=Array.isArray(data.custom)?data.custom:(Array.isArray(data.customTitles)?data.customTitles:state.custom);
+    save(); render(); toast("💾 控えを読み込んだよ");
+  }catch(err){ alert("このファイルは読み込めなかったよ。読書通帳の控え（JSON）か確認してね。"); }
+  e.target.value="";
+});
+load();
+</script>
+</body>
+</html>
